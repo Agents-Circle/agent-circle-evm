@@ -61,4 +61,17 @@ library CircleErrors {
     error ZeroAmount();
     error ZeroAddress();
     error AlreadySet();
+
+    // ─── Base tokenized stocks ───────────────────────────────────────────
+    error NotAgent();
+    error VaultClosed();
+    error BadLimit();
+    error TokenNotAllowed();
+    error StalePrice();
+    error NoSlippageBound();
+    error DeadlinePassed();
+    error DrawdownLimit();
+    error PositionCap();
+    error SlippageExceeded();
+    error InsufficientIdle();
 }
