@@ -145,8 +145,9 @@ contract DeployBaseSepolia is Script {
             ? (uint256(10_000e6), uint256(6_666_666_666))
             : (uint256(6_666_666_666), uint256(10_000e6));
 
-        INonfungiblePositionManager(POSITION_MANAGER).mint(
-            INonfungiblePositionManager.MintParams({
+        INonfungiblePositionManager(POSITION_MANAGER)
+            .mint(
+                INonfungiblePositionManager.MintParams({
                 token0: token0,
                 token1: token1,
                 fee: POOL_FEE,
@@ -159,7 +160,7 @@ contract DeployBaseSepolia is Script {
                 recipient: deployer,
                 deadline: block.timestamp + 1 hours
             })
-        );
+            );
         console2.log("pool", pool);
     }
 

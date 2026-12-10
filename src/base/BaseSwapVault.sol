@@ -171,7 +171,11 @@ contract BaseSwapVault is ReentrancyGuard {
         if (!tokenWhitelist.isWhitelisted(token)) revert CircleErrors.TokenNotAllowed();
         if (priceSource == address(0)) revert CircleErrors.ZeroAddress();
         TokenConfig storage cfg = tokens[token];
-        if (!cfg.allowed) _tokenList.push(token);
+        if (!cfg.allowed) {
+            // Bounded so equity() and positions() stay cheap; the demo holds one.
+            if (_tokenList.length >= 12) revert CircleErrors.TooManyTokens();
+            _tokenList.push(token);
+        }
         cfg.allowed = true;
         cfg.fee = fee;
         cfg.priceSource = IPriceSource(priceSource);
@@ -230,17 +234,21 @@ contract BaseSwapVault is ReentrancyGuard {
         }
     }
 
-    function _executeSwap(address token, bool buy, uint256 amountIn, uint256 minOut, uint256 deadline)
-        private
-        returns (uint256 amountOut)
-    {
+    function _executeSwap(
+        address token,
+        bool buy,
+        uint256 amountIn,
+        uint256 minOut,
+        uint256 deadline
+    ) private returns (uint256 amountOut) {
         address tokenIn = buy ? address(usdc) : token;
         address tokenOut = buy ? token : address(usdc);
         uint256 inBefore = IERC20(tokenIn).balanceOf(address(this));
         uint256 outBefore = IERC20(tokenOut).balanceOf(address(this));
         if (amountIn > inBefore) revert CircleErrors.InsufficientIdle();
 
-        uint256 reported = _callVenue(tokenIn, tokenOut, tokens[token].fee, amountIn, minOut, deadline);
+        uint256 reported =
+            _callVenue(tokenIn, tokenOut, tokens[token].fee, amountIn, minOut, deadline);
 
         uint256 inSpent = inBefore - IERC20(tokenIn).balanceOf(address(this));
         amountOut = IERC20(tokenOut).balanceOf(address(this)) - outBefore;
@@ -301,14 +309,14 @@ contract BaseSwapVault is ReentrancyGuard {
     }
 
     function equity() public view returns (uint256) {
-        (uint256 eq, ) = _equityAndMark();
+        (uint256 eq,) = _equityAndMark();
         return eq;
     }
 
     function positionUsd(address token) public view returns (uint256) {
         TokenConfig memory cfg = tokens[token];
         if (!cfg.allowed) return 0;
-        (uint256 priceUsd18, ) = cfg.priceSource.price(token);
+        (uint256 priceUsd18,) = cfg.priceSource.price(token);
         return _toUsd(token, IERC20(token).balanceOf(address(this)), priceUsd18);
     }
 
@@ -318,9 +326,7 @@ contract BaseSwapVault is ReentrancyGuard {
         for (uint256 i; i < n; ++i) {
             address t = _tokenList[i];
             out[i] = Position({
-                token: t,
-                balance: IERC20(t).balanceOf(address(this)),
-                valueUsd: positionUsd(t)
+                token: t, balance: IERC20(t).balanceOf(address(this)), valueUsd: positionUsd(t)
             });
         }
     }
@@ -343,7 +349,11 @@ contract BaseSwapVault is ReentrancyGuard {
     }
 
     /// USD value in USDC's own decimals, which is the unit `equity` is measured in.
-    function _toUsd(address token, uint256 amount, uint256 priceUsd18) private view returns (uint256) {
+    function _toUsd(address token, uint256 amount, uint256 priceUsd18)
+        private
+        view
+        returns (uint256)
+    {
         uint8 d = IERC20Metadata(token).decimals();
         return (amount * priceUsd18) / (10 ** d) / (10 ** (18 - usdcDecimals));
     }

@@ -74,4 +74,5 @@ library CircleErrors {
     error PositionCap();
     error SlippageExceeded();
     error InsufficientIdle();
+    error TooManyTokens();
 }

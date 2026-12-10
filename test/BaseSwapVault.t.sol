@@ -183,6 +183,25 @@ contract BaseSwapVaultTest is Test {
         vault.setLimits(5000, 5000);
     }
 
+    function testTokenListIsBounded() public {
+        for (uint256 i; i < 12; ++i) {
+            MockERC20 t = new MockERC20("T", "T", 8);
+            vm.prank(address(this));
+            whitelist.queueAddition(address(t));
+            vm.warp(block.timestamp + 2 days);
+            whitelist.executeAddition(address(t));
+            vm.prank(trader);
+            vault.setToken(address(t), 500, address(price));
+        }
+        MockERC20 extra = new MockERC20("X", "X", 8);
+        whitelist.queueAddition(address(extra));
+        vm.warp(block.timestamp + 2 days);
+        whitelist.executeAddition(address(extra));
+        vm.prank(trader);
+        vm.expectRevert(CircleErrors.TooManyTokens.selector);
+        vault.setToken(address(extra), 500, address(price));
+    }
+
     function testTraderCanTightenLimits() public {
         vm.prank(trader);
         vault.setLimits(800, 1000);
