@@ -12,3 +12,6 @@ docs/book/
 # Internal working notes. Plain-language running record of the build, its decisions,
 # and its open problems. Not for publication.
 details.md
+
+# Throwaway testnet keys (never commit)
+.secrets/
