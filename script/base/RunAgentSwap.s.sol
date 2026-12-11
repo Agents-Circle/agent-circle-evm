@@ -15,8 +15,8 @@ contract RunAgentSwap is Script {
         uint256 minOut = vm.envOr("BASE_MIN_OUT", uint256(65_000_000)); // 0.65 NVDAc
 
         vm.startBroadcast(agentKey);
-        uint256 out = BaseSwapVault(vault)
-            .swap(stock, true, amountIn, minOut, block.timestamp + 10 minutes);
+        uint256 out =
+            BaseSwapVault(vault).swap(stock, true, amountIn, minOut, block.timestamp + 10 minutes);
         vm.stopBroadcast();
 
         console2.log("amountOut", out);
